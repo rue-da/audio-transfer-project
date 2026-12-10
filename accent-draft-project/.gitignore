@@ -1,0 +1,7 @@
+# rebuilt by download_data.py
+data/*
+!data/text.json
+# rebuilt by `python learned_mapping.py` (prepare)
+features/
+__pycache__/
+.ipynb_checkpoints/

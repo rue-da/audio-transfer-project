@@ -1,0 +1,19 @@
+name: accentdraftenv
+channels:
+  - defaults
+dependencies:
+  - python=3.10
+  - pip
+  - pip:
+      - --extra-index-url https://download.pytorch.org/whl/cpu
+      - torch==2.14.1
+      - torchaudio==2.11.1
+      - numpy==2.2.6
+      - scipy==1.15.3
+      - librosa==0.11.0
+      - soundfile==0.14.0
+      - pyworld==0.3.5
+      - speechbrain==1.1.2
+      - openai-whisper==20250625
+      - jiwer==4.0.0
+      - ipykernel==7.3.0
