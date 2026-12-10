@@ -1,7 +1,7 @@
 """Method C: a small network learns to map Spanish-accented WavLM frames to American ones.
 Trained on aligned pairs of the same sentence; inference reuses kNN-VC (snap to real frames + vocoder).
 
-Run `python learned_mapping.py` to cache features and train one model per held-out speaker."""
+Run `python -m methods.learned_mapping` (from the repo root) to cache features and train one model per held-out speaker."""
 import random
 from pathlib import Path
 
@@ -11,10 +11,10 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
-import knn_vc
+from methods import knn_vc
 from utils import DATA, PAIRS, load, split
 
-ROOT = Path(__file__).parent
+ROOT = Path(__file__).parent.parent  # repo root
 FEATS, CKPT = ROOT / "features", ROOT / "checkpoints"
 FRACTION = 0.1  # share of training sentences used (0.1 = quick check, 0.5 = main run)
 

@@ -1,15 +1,15 @@
 # Accent Transfer (Audio-Only Draft)
 
 Turns Spanish-accented English speech into American-accented speech by working on the audio directly.
-Three methods are compared; see [DESIGN.md](DESIGN.md).
+Three methods are compared; see [DESIGN.md](DESIGN.md). Agents working on the repo: see [AGENTS.md](AGENTS.md).
 
 | Method | File | Training |
 |---|---|---|
-| A: signal processing (DTW + WORLD) | `signal_processing.py` | None |
-| B: kNN-VC (WavLM features + nearest neighbours + HiFi-GAN) | `knn_vc.py` | None |
-| C: learned mapping (small network before kNN-VC) | `learned_mapping.py` | Yes, CPU |
+| A: signal processing (DTW + WORLD) | `methods/signal_processing.py` | None |
+| B: kNN-VC (WavLM features + nearest neighbours + HiFi-GAN) | `methods/knn_vc.py` | None |
+| C: learned mapping (small network before kNN-VC) | `methods/learned_mapping.py` | Yes, CPU |
 
-`utils.py` holds the speakers, the train/test split and the evaluation metrics. `tests.ipynb` runs and scores all three.
+The methods live in `methods/`; run commands from the repo root. `utils.py` holds the speakers, the train/test split and the evaluation metrics. `tests.ipynb` runs and scores all three.
 
 ## Setup
 
@@ -33,11 +33,11 @@ The 1,006 sentences all six speakers share are split once, 80/20, into training 
 ## Method C: training
 
 ```bash
-python learned_mapping.py        # caches WavLM features in features/, then trains 4 models
+python -m methods.learned_mapping   # caches WavLM features in features/, then trains 4 models
 ```
 
 Each model leaves one Spanish speaker out and is only used on that speaker (leave-one-speaker-out), so every result is on an unseen voice.
-`FRACTION` in `learned_mapping.py` sets the share of training sentences used:
+`FRACTION` in `methods/learned_mapping.py` sets the share of training sentences used:
 
 | FRACTION | Time on CPU (approx.) | features/ |
 |---|---|---|
