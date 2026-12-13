@@ -62,7 +62,7 @@ Each clip gets four scores:
 - **MOS** (higher is better): predicted naturalness (UTMOS), 1-5.
 
 ## Examples
-(Spanish-accented male → bdl). Audio from L2-ARCTIC (CC BY-NC 4.0) and CMU ARCTIC.
+(Spanish-accented male → bdl). Audio from our final model.
 Sample sentence, taken from "Lavender Kiss", by The Licks:
 
 _"Take me back to this, 
