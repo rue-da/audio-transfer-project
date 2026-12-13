@@ -1,21 +1,21 @@
-# Accent Transfer (Audio-Only Draft)
+# Accent Transfer
+**_A comparative study of accent transfer techniques._**
 
-Turns Spanish-accented English speech into American-accented speech by working on the audio directly.
-Three methods are compared; see [DESIGN.md](DESIGN.md). Agents working on the repo: see [AGENTS.md](AGENTS.md).
+This project turns Spanish-accented English speech into American-accented speech by working on the audio directly, and compares three methods (details in [DESIGN.md](DESIGN.md); agents working on the repo: see [AGENTS.md](AGENTS.md)):
 
-| Method | File | Training |
-|---|---|---|
-| A: signal processing (DTW + WORLD) | `methods/signal_processing.py` | None |
-| B: kNN-VC (WavLM features + nearest neighbours + HiFi-GAN) | `methods/knn_vc.py` | None |
-| C: learned mapping (small network before kNN-VC) | `methods/learned_mapping.py` | Yes, CPU |
+- **A: Signal processing** (`methods/signal_processing.py`): gives the speaker the timing and intonation of an American recording of the same sentence (DTW + WORLD vocoder). No training.
+- **B: kNN-VC** (`methods/knn_vc.py`): rebuilds the speech from the nearest-matching pieces of an American speaker's recordings (WavLM features + nearest neighbours + HiFi-GAN). No training.
+- **C: Learned mapping** (`methods/learned_mapping.py`): B plus a small network, trained on CPU, that corrects the features before matching.
 
-The methods live in `methods/`; run commands from the repo root. `utils.py` holds the speakers, the train/test split and the evaluation metrics. `main.ipynb` runs and scores all three.
+Run all commands from the repo root. `utils.py` holds the speakers, the train/test split and the evaluation metrics; `main.ipynb` runs and scores all three methods.
 
 ## Setup
 
+Create a conda environment from `environment.yml` (any name), activate it, and download the data:
+
 ```bash
-conda env create -f environment.yml
-conda activate accentdraftenv
+conda env create -f environment.yml -n <your-env>
+conda activate <your-env>
 python download_data.py          # ~1.3 GB download, ~0.7 GB in data/; takes 5-15 min
 ```
 
@@ -23,12 +23,10 @@ Pretrained models (WavLM, HiFi-GAN, accent/speaker models, Whisper, UTMOS; ~2 GB
 
 ## Data
 
-| Role | Speakers | Source |
-|---|---|---|
-| Spanish-accented input | EBVS, ERMS (male), MBMPS, NJS (female) | [L2-ARCTIC](https://psi.engr.tamu.edu/l2-arctic-corpus/) (CC BY-NC 4.0), via a [Hugging Face mirror](https://huggingface.co/datasets/chikingsley/l2-arctic-release-v5.0) |
-| American target | bdl (male), slt (female) | [CMU ARCTIC](http://festvox.org/cmu_arctic/), via [Hugging Face](https://huggingface.co/datasets/MikhailT/cmu-arctic) |
+- **Spanish-accented input:** EBVS, ERMS (male), MBMPS, NJS (female) from [L2-ARCTIC](https://psi.engr.tamu.edu/l2-arctic-corpus/) (CC BY-NC 4.0), via a [Hugging Face mirror](https://huggingface.co/datasets/chikingsley/l2-arctic-release-v5.0).
+- **American target:** bdl (male), slt (female) from [CMU ARCTIC](http://festvox.org/cmu_arctic/), via [Hugging Face](https://huggingface.co/datasets/MikhailT/cmu-arctic). Each Spanish speaker is paired with the American speaker of the same gender.
 
-The 1,006 sentences all six speakers share are split once, 80/20, into training and test sentences (`utils.split()`, fixed seed). No method trains on a test sentence.
+The 1,006 sentences all six speakers share are split once, 80/20, into training and test sentences (`utils.split()`, fixed seed). **No method trains on a test sentence.**
 
 ## Method C: training
 
@@ -36,23 +34,41 @@ The 1,006 sentences all six speakers share are split once, 80/20, into training 
 python -m methods.learned_mapping   # caches WavLM features in features/, then trains 4 models + a final model
 ```
 
-Each model leaves one Spanish speaker out and is only used on that speaker (leave-one-speaker-out), so every result is on an unseen voice. Each Spanish speaker uses a different subset of the training sentences. The final model (`final_<fraction>.pt`) is trained on all 4 speakers, for recordings outside the dataset.
-`FRACTION` in `methods/learned_mapping.py` sets the share of training sentences used:
-
-| FRACTION | Time on CPU (approx.) | features/ |
-|---|---|---|
-| 0.1 | ~15-20 min | ~0.2 GB |
-| 0.5 | ~45-90 min | ~0.85 GB |
+- **Leave-one-speaker-out:** each of the 4 models leaves one Spanish speaker out and is only used on that speaker, so every result is on an unseen voice.
+- **Final model** (`final_<fraction>.pt`): trained on all 4 speakers, for recordings outside the dataset.
+- **Training sentences:** each Spanish speaker uses a different subset. `FRACTION` in `methods/learned_mapping.py` sets the share used:
+  - `0.1`: ~15-20 min on CPU, ~0.2 GB in `features/`
+  - `0.5`: ~45-90 min on CPU, ~0.85 GB in `features/`
 
 Trained models are committed in `checkpoints/<speaker or final>_<fraction>.pt`, so evaluation works without retraining. Training is seeded; delete `features/` to rebuild the feature cache.
 
 ## Evaluation
 
-Open `main.ipynb` with the `accentdraftenv` kernel and run all cells. The first cell downloads the data and trains Method C if they are missing (~20-35 min on the first run). It then scores A, B and C on 4 speakers x the first 15 test sentences (~30 min; change `test[:15]` in cell 2 for more), plays the first sentence, and shows a mean ± std table. Pool features and results are cached in `cache/` (delete `cache/results*` to recompute; keep `cache/resources/`). Each clip gets four scores:
+Open `main.ipynb` with your environment's kernel and run all cells:
 
-| Score | Meaning | Better |
-|---|---|---|
-| P(American) | Accent detector's probability of a US accent | Higher |
-| voice sim | Speaker similarity to the input recording | Higher |
-| WER | Word error rate of Whisper's transcript vs the true sentence | Lower |
-| MOS | Predicted naturalness (UTMOS), 1-5 | Higher |
+1. **Setup:** downloads the data and trains Method C if they are missing (~20-35 min on the first run).
+2. **Scoring:** runs A, B and C on 4 speakers x the first 15 test sentences (~30 min; change `test[:15]` for more).
+3. **Listening:** plays one example of every method.
+4. **Results:** a mean ± std table over all clips.
+5. **Demo:** upload your own recording and convert it with the final model.
+
+Pool features and results are cached in `cache/` (delete `cache/results*` to recompute; keep `cache/resources/`).
+
+Each clip gets four scores:
+
+- **P(American)** (higher is better): the accent detector's probability of a US accent.
+- **Voice sim** (higher is better): speaker similarity to the input recording.
+- **WER** (lower is better): word error rate of Whisper's transcript against the true sentence.
+- **MOS** (higher is better): predicted naturalness (UTMOS), 1-5.
+
+## Examples
+
+Test sentence "…" (EBVS, Spanish-accented male → bdl). Audio from L2-ARCTIC (CC BY-NC 4.0) and CMU ARCTIC.
+
+**Input (Spanish accent)**
+
+(here)
+
+**Output from our final model**
+
+(here)

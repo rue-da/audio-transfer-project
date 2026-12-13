@@ -17,3 +17,4 @@ dependencies:
       - openai-whisper==20250625
       - jiwer==4.0.0
       - ipykernel==7.3.0
+      - ipywidgets==8.1.9
