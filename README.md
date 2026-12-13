@@ -9,7 +9,7 @@ Three methods are compared; see [DESIGN.md](DESIGN.md). Agents working on the re
 | B: kNN-VC (WavLM features + nearest neighbours + HiFi-GAN) | `methods/knn_vc.py` | None |
 | C: learned mapping (small network before kNN-VC) | `methods/learned_mapping.py` | Yes, CPU |
 
-The methods live in `methods/`; run commands from the repo root. `utils.py` holds the speakers, the train/test split and the evaluation metrics. `tests.ipynb` runs and scores all three.
+The methods live in `methods/`; run commands from the repo root. `utils.py` holds the speakers, the train/test split and the evaluation metrics. `main.ipynb` runs and scores all three.
 
 ## Setup
 
@@ -19,7 +19,7 @@ conda activate accentdraftenv
 python download_data.py          # ~1.3 GB download, ~0.7 GB in data/; takes 5-15 min
 ```
 
-Pretrained models (WavLM, HiFi-GAN, accent/speaker models, Whisper, UTMOS; ~2 GB) download automatically on first use into your user cache.
+Pretrained models (WavLM, HiFi-GAN, accent/speaker models, Whisper, UTMOS; ~2 GB) download automatically on first use into `cache/resources/`.
 
 ## Data
 
@@ -33,10 +33,10 @@ The 1,006 sentences all six speakers share are split once, 80/20, into training 
 ## Method C: training
 
 ```bash
-python -m methods.learned_mapping   # caches WavLM features in features/, then trains 4 models
+python -m methods.learned_mapping   # caches WavLM features in features/, then trains 4 models + a final model
 ```
 
-Each model leaves one Spanish speaker out and is only used on that speaker (leave-one-speaker-out), so every result is on an unseen voice.
+Each model leaves one Spanish speaker out and is only used on that speaker (leave-one-speaker-out), so every result is on an unseen voice. Each Spanish speaker uses a different subset of the training sentences. The final model (`final_<fraction>.pt`) is trained on all 4 speakers, for recordings outside the dataset.
 `FRACTION` in `methods/learned_mapping.py` sets the share of training sentences used:
 
 | FRACTION | Time on CPU (approx.) | features/ |
@@ -44,11 +44,11 @@ Each model leaves one Spanish speaker out and is only used on that speaker (leav
 | 0.1 | ~15-20 min | ~0.2 GB |
 | 0.5 | ~45-90 min | ~0.85 GB |
 
-Trained models are committed in `checkpoints/<speaker>_<fraction>.pt`, so evaluation works without retraining. Training is seeded; delete `features/` to rebuild the feature cache.
+Trained models are committed in `checkpoints/<speaker or final>_<fraction>.pt`, so evaluation works without retraining. Training is seeded; delete `features/` to rebuild the feature cache.
 
 ## Evaluation
 
-Open `tests.ipynb` with the `accentdraftenv` kernel and run all cells. Each clip gets four scores:
+Open `main.ipynb` with the `accentdraftenv` kernel and run all cells. The first cell downloads the data and trains Method C if they are missing (~20-35 min on the first run). It then scores A, B and C on 4 speakers x the first 15 test sentences (~30 min; change `test[:15]` in cell 2 for more), plays the first sentence, and shows a mean ± std table. Pool features and results are cached in `cache/` (delete `cache/results*` to recompute; keep `cache/resources/`). Each clip gets four scores:
 
 | Score | Meaning | Better |
 |---|---|---|

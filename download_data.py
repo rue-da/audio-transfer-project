@@ -1,4 +1,5 @@
-"""Rebuild data/: 4 Spanish L2-ARCTIC speakers + 2 American CMU ARCTIC speakers, all 16 kHz mono, plus data/text.json.
+"""Rebuild data/: 4 Spanish L2-ARCTIC speakers + 2 American CMU ARCTIC speakers, all 16 kHz mono, plus data/text.json
+({speaker: {sentence: what that speaker read}}; transcripts differ slightly between speakers).
 
 Usage: python download_data.py [zip_cache_dir]   (L2-ARCTIC zips, ~1.3 GB, are kept outside the repo)
 """
@@ -54,7 +55,7 @@ def american(spk):
 
     with ThreadPoolExecutor(8) as ex:
         list(ex.map(get, rows))
-    return spk, len(list(out.glob("*.wav"))), {}
+    return spk, len(list(out.glob("*.wav"))), {"arctic_" + r["row"]["file"].split("-")[1][:-4]: r["row"]["text"] for r in rows}
 
 
 if __name__ == "__main__":
@@ -63,6 +64,6 @@ if __name__ == "__main__":
         jobs = [ex.submit(spanish, s) for s in PAIRS] + [ex.submit(american, a) for a in sorted(set(PAIRS.values()))]
         for j in jobs:
             spk, n, t = j.result()
-            text.update(t)
+            text[spk] = dict(sorted(t.items()))
             print(spk, n, "clips", flush=True)
-    json.dump(dict(sorted(text.items())), open(DATA / "text.json", "w"), indent=0)
+    json.dump(text, open(DATA / "text.json", "w"), indent=1)

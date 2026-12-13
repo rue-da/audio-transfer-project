@@ -11,6 +11,9 @@ import torch
 
 SR = 16000
 DATA = Path(__file__).parent / "data"
+CACHE = Path(__file__).parent / "cache"  # American pool features and results; delete those to recompute
+RESOURCES = CACHE / "resources"  # pretrained models (WavLM, HiFi-GAN, evaluators), ~2 GB; keep
+torch.hub.set_dir(str(RESOURCES / "torch"))
 # Spanish-accented input speaker -> American target speaker of the same gender
 PAIRS = {"EBVS": "bdl", "ERMS": "bdl", "MBMPS": "slt", "NJS": "slt"}
 
@@ -55,14 +58,15 @@ def _models():
 
     def sb(src):
         return EncoderClassifier.from_hparams(source=src, local_strategy=LocalStrategy.COPY,
-                                              savedir=Path.home() / ".cache" / "speechbrain" / src.split("/")[1])
+                                              savedir=RESOURCES / "speechbrain" / src.split("/")[1])
 
     return (sb("Jzuluaga/accent-id-commonaccent_ecapa"), sb("speechbrain/spkrec-ecapa-voxceleb"),
-            whisper.load_model("base.en"), torch.hub.load("tarepan/SpeechMOS:v1.2.0", "utmos22_strong", trust_repo=True))
+            whisper.load_model("base.en", download_root=str(RESOURCES / "whisper")),
+            torch.hub.load("tarepan/SpeechMOS:v1.2.0", "utmos22_strong", trust_repo=True))
 
 
-def evaluate(y, src, utt):
-    """The 4 headline scores for output y, made from input src (sentence utt)."""
+def evaluate(y, src, utt, spk):
+    """The 4 headline scores for output y, made from input src (sentence utt, as read by speaker spk)."""
     import jiwer
     from whisper.normalizers import EnglishTextNormalizer
 
@@ -75,6 +79,20 @@ def evaluate(y, src, utt):
         return {
             "P(American)": probs[accent.hparams.label_encoder.encode_label("us")].item(),  # accent, higher = better
             "voice sim": torch.cosine_similarity(speaker.encode_batch(t)[0, 0], speaker.encode_batch(s)[0, 0], dim=0).item(),
-            "WER": jiwer.wer(norm(json.load(open(DATA / "text.json"))[utt]), norm(asr.transcribe(t[0].numpy(), fp16=False)["text"])),
+            "WER": jiwer.wer(norm(json.load(open(DATA / "text.json"))[spk][utt]), norm(asr.transcribe(t[0].numpy(), fp16=False)["text"])),
             "MOS": mos(t, SR).item(),  # predicted naturalness, 1-5
         }
+
+
+def run(key, fn, src, utt, spk):
+    """Output audio of fn() and its scores (WER against spk's transcript), cached in cache/results/<key>.wav and cache/results.json."""
+    wav, js = CACHE / "results" / f"{key}.wav", CACHE / "results.json"
+    scores = json.loads(js.read_text()) if js.exists() else {}
+    if wav.exists() and key in scores:
+        return load(wav), scores[key]
+    y = fn()
+    wav.parent.mkdir(parents=True, exist_ok=True)
+    save(wav, y)
+    scores[key] = evaluate(y, src, utt, spk)
+    js.write_text(json.dumps(scores, indent=1))
+    return y, scores[key]

@@ -34,7 +34,7 @@ A is the simple "no AI" comparison; B is the no-training baseline; C tests wheth
 **Training** (once):
 1. Extract WavLM features of the training sentences for all six speakers.
 2. Align each Spanish clip with the American clip of the same sentence (DTW on the features), giving pairs of (Spanish frame, American frame).
-3. Train the network to predict the American frame from the Spanish frame and its neighbours. 10% of the training sentences decide when to stop.
+3. Train the network to predict the American frame from the Spanish frame and its neighbours. Each Spanish speaker uses a different subset of the training sentences (more distinct sentences for the same cost); 10% of each subset decides when to stop.
 4. Leave-one-speaker-out: 4 models, each trained on 3 Spanish speakers and only used on the 4th. This measures how C works on an unseen voice.
 
 **Inference** (per clip): WavLM features → network → B's steps 2–3.
@@ -53,5 +53,5 @@ Accent change and speaker similarity are read together: sounding American by bec
 Listening tests (accentedness 1–9, naturalness 1–5, 5–10 listeners) are planned on a subset.
 
 ## TODO
-- [ ] **Final Method C model for external use**: train one model on all 4 Spanish speakers (no held-out speaker), saved separately from the leave-one-speaker-out models, for converting recordings outside the dataset.
+- [x] **Final Method C model for external use**: train one model on all 4 Spanish speakers (no held-out speaker), saved separately from the leave-one-speaker-out models, for converting recordings outside the dataset.
 - [ ] **Demo with B and C**: upload a Spanish-accented recording of any sentence, pick the American voice (male/female), and hear B's and C's conversions side by side. A is left out because it needs an American recording of the same sentence.

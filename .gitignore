@@ -1,7 +1,8 @@
-# rebuilt by download_data.py
-data/*
-!data/text.json
+# rebuilt by download_data.py (audio + text.json)
+data/
 # rebuilt by `python learned_mapping.py` (prepare)
 features/
+# American pool features and evaluation results, rebuilt by main.ipynb
+cache/
 __pycache__/
 .ipynb_checkpoints/
