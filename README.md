@@ -62,13 +62,25 @@ Each clip gets four scores:
 - **MOS** (higher is better): predicted naturalness (UTMOS), 1-5.
 
 ## Examples
+(Spanish-accented male → bdl). Audio from L2-ARCTIC (CC BY-NC 4.0) and CMU ARCTIC.
+Sample sentence, taken from "Lavender Kiss", by The Licks:
 
-Test sentence "…" (EBVS, Spanish-accented male → bdl). Audio from L2-ARCTIC (CC BY-NC 4.0) and CMU ARCTIC.
+_"Take me back to this, 
+I just want you to want me, 
+I don't need any other hand to hold so near. 
+Make me scream for this, 
+I just want you to want me, 
+I need your lavender kiss"_
 
 **Input (Spanish accent)**
 
-(here)
+
+https://github.com/user-attachments/assets/41142cbc-225e-4a1b-abc7-7a2a9ed983ac
+
 
 **Output from our final model**
 
-(here)
+
+https://github.com/user-attachments/assets/6ffcef80-d5b7-49fc-b945-7562b30e4831
+
+
